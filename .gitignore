@@ -1,0 +1,33 @@
+# Rust / Cargo
+/target/
+**/*.rs.bk
+*.pdb
+
+# CMake / C++ build artifacts
+/fcitx5-vnkey/build/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# Debian packaging outputs
+*.deb
+*.buildinfo
+*.changes
+*.ddeb
+/packaging/out/
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/*.substvars
+/debian/fcitx5-vnkey/
+/debian/vnkey-daemon/
+/debian/vnkey-desktop/
+/debian/vnkey-status/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store

@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust Format, Clippy & Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dbus
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run workspace tests
+        run: cargo test --workspace
+
+  cpp-adapter:
+    name: C++20 FFI Adapter ASan/UBSan Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build vnkey-ffi
+        run: cargo build -p vnkey-ffi
+
+      - name: Compile and run C++20 adapter tests (ASan + UBSan)
+        run: |
+          g++ -std=c++20 -fsanitize=address,undefined \
+            -Ifcitx5-vnkey/src -Icrates/vnkey-ffi/include \
+            fcitx5-vnkey/tests/cpp_adapter_tests.cpp \
+            fcitx5-vnkey/src/vnkey_input_context.cpp \
+            target/debug/libvnkey_ffi.a \
+            -lpthread -ldl -lm -o /tmp/cpp_adapter_tests
+          /tmp/cpp_adapter_tests

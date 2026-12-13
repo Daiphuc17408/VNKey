@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=VNKey
+Comment=Configure VNKey input method languages, typing methods, and shortcuts
+Exec=/usr/bin/vnkey-desktop
+Icon=vnkey
+Terminal=false
+Type=Application
+Categories=Settings;Utility;
+Keywords=vietnamese;input;fcitx5;telex;vni;
+StartupNotify=true

@@ -1,0 +1,48 @@
+schema_version = 1
+
+[general]
+enabled = true
+default_language = "vi"
+default_method = "telex"
+start_with_session = true
+restore_previous_state = true
+
+[appearance]
+show_status_icon = true
+show_language_indicator = true
+icon_theme = "symbolic"
+color_scheme = "auto"
+
+[typing]
+normalization = "nfc"
+backspace_mode = "grapheme"
+auto_restore_method = true
+
+[languages]
+vi = true
+en = true
+ja = false
+ko = false
+zh = false
+
+[shortcuts]
+switch_language = "Ctrl+Space"
+next_language = "Alt+Shift"
+switch_method = "Super+Shift+V"
+switch_english = "Super+Shift+E"
+switch_japanese = "Super+Shift+J"
+undo_composition = "Ctrl+Shift+Z"
+
+[custom_rules]
+acute_keys = []
+grave_keys = []
+hook_keys = []
+tilde_keys = []
+dot_keys = []
+
+[profiles.code]
+language = "en"
+
+[profiles.firefox]
+language = "vi"
+method = "telex"

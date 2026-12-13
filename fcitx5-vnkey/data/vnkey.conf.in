@@ -1,0 +1,7 @@
+[InputMethod]
+Name=VNKey
+Icon=vnkey-vn
+Label=
+LangCode=vi
+Addon=vnkey
+Configurable=True

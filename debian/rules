@@ -1,0 +1,38 @@
+#!/usr/bin/make -f
+export DH_VERBOSE = 1
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	cargo build --release --offline --bin vnkey-daemon --bin vnkey-status
+	cargo build --release --offline -p vnkey-desktop --features gtk4-ui
+	cargo build --release --offline -p vnkey-ffi
+	cmake -S fcitx5-vnkey -B build-fcitx5 -DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build-fcitx5 -j$$(nproc)
+
+override_dh_auto_install:
+	install -Dm755 target/release/vnkey-daemon debian/vnkey-daemon/usr/bin/vnkey-daemon
+	install -Dm644 systemd/vnkey-daemon.service debian/vnkey-daemon/usr/lib/systemd/user/vnkey-daemon.service
+	install -Dm644 dbus/org.vnkey.Daemon1.service debian/vnkey-daemon/usr/share/dbus-1/services/org.vnkey.Daemon1.service
+	install -Dm644 config/default.toml debian/vnkey-daemon/usr/share/doc/vnkey-daemon/examples/default.toml
+
+	install -Dm755 target/release/vnkey-status debian/vnkey-status/usr/bin/vnkey-status
+	install -Dm644 systemd/vnkey-status.service debian/vnkey-status/usr/lib/systemd/user/vnkey-status.service
+	install -Dm644 packaging/icons/vnkey-vn.svg debian/vnkey-status/usr/share/icons/hicolor/scalable/apps/vnkey-vn.svg
+	install -Dm644 packaging/icons/vnkey-en.svg debian/vnkey-status/usr/share/icons/hicolor/scalable/apps/vnkey-en.svg
+	install -Dm644 packaging/icons/vnkey-jp.svg debian/vnkey-status/usr/share/icons/hicolor/scalable/apps/vnkey-jp.svg
+	install -Dm644 packaging/icons/vnkey-kr.svg debian/vnkey-status/usr/share/icons/hicolor/scalable/apps/vnkey-kr.svg
+	install -Dm644 packaging/icons/vnkey-cn.svg debian/vnkey-status/usr/share/icons/hicolor/scalable/apps/vnkey-cn.svg
+	install -Dm644 packaging/icons/vnkey-disabled.svg debian/vnkey-status/usr/share/icons/hicolor/scalable/apps/vnkey-disabled.svg
+	install -Dm644 packaging/icons/vnkey-symbolic.svg debian/vnkey-status/usr/share/icons/hicolor/scalable/apps/vnkey-symbolic.svg
+
+	install -Dm755 target/release/vnkey-desktop debian/vnkey-desktop/usr/bin/vnkey-desktop
+	install -Dm644 debian/org.vnkey.Desktop.desktop debian/vnkey-desktop/usr/share/applications/org.vnkey.Desktop.desktop
+	install -Dm644 packaging/icons/vnkey.png debian/vnkey-desktop/usr/share/icons/hicolor/256x256/apps/vnkey.png
+	install -Dm644 packaging/icons/vnkey.png debian/vnkey-desktop/usr/share/pixmaps/vnkey.png
+
+	DESTDIR="$(CURDIR)/debian/fcitx5-vnkey" cmake --install build-fcitx5
+
+override_dh_auto_clean:
+	rm -rf build-fcitx5

@@ -1,0 +1,23 @@
+[package]
+name = "vnkey-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Stable C ABI (FFI) for VNKey core engine, context lifecycle, and async daemon sync"
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+tokio.workspace = true
+tracing.workspace = true
+vnkey-config = { path = "../vnkey-config" }
+vnkey-core = { path = "../vnkey-core" }
+vnkey-dbus = { path = "../vnkey-dbus" }
+vnkey-shortcuts = { path = "../vnkey-shortcuts" }
+unicode-segmentation.workspace = true
+
+[dev-dependencies]
+toml.workspace = true
+vnkey-daemon = { path = "../vnkey-daemon" }

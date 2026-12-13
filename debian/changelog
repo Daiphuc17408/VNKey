@@ -1,0 +1,9 @@
+vnkey (0.1.0-1) unstable; urgency=medium
+
+  * Initial Milestone M6 release packaging for VNKey v1.0:
+    - vnkey-daemon with systemd user service and D-Bus activation
+    - vnkey-status StatusNotifierItem tray indicator
+    - vnkey-desktop settings application
+    - fcitx5-vnkey C++20 Fcitx5 plugin with Rust FFI core
+
+ -- VNKey Contributors <maintainers@vnkey.org>  Sat, 12 Dec 2026 16:45:00 +0700

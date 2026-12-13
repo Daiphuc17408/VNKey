@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="vn-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EF0D33"/>
+      <stop offset="100%" stop-color="#8F0018"/>
+    </linearGradient>
+    <linearGradient id="vn-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE875"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#vn-bg)" stroke="#FF4D6D" stroke-width="2"/>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
+  <polygon fill="url(#vn-gold)" points="32,8.5 34.8,16.8 43.5,16.8 36.5,21.9 39.2,30.2 32,25.1 24.8,30.2 27.5,21.9 20.5,16.8 29.2,16.8"/>
+  <rect x="12" y="34" width="40" height="20" rx="7" fill="#000000" fill-opacity="0.30"/>
+  <text x="32" y="50" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="18.5" letter-spacing="1.2" fill="#FFFFFF">VN</text>
+</svg>

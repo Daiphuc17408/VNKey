@@ -1,0 +1,14 @@
+[package]
+name = "vnkey-dbus"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Pure-Rust D-Bus Wire Protocol v1 transport for VNKey daemon and status client"
+
+[dependencies]
+bytes.workspace = true
+libc.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true

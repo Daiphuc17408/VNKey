@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.vnkey.Daemon1
+Exec=/usr/bin/vnkey-daemon
+SystemdService=vnkey-daemon.service

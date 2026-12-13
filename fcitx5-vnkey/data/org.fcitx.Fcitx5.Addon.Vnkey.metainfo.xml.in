@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component type="addon">
+  <id>org.fcitx.Fcitx5.Addon.Vnkey</id>
+  <extends>org.fcitx.Fcitx5</extends>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <name>VNKey</name>
+  <summary>Vietnamese and multilingual input method powered by Rust</summary>
+  <url type="homepage">https://github.com/vnkey/vnkey</url>
+</component>

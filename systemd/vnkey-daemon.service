@@ -1,0 +1,22 @@
+[Unit]
+Description=VNKey Input Method Runtime Daemon
+Documentation=https://github.com/vnkey/vnkey
+PartOf=graphical-session.target
+After=graphical-session.target dbus.socket
+
+[Service]
+Type=dbus
+BusName=org.vnkey.Daemon1
+ExecStart=/usr/bin/vnkey-daemon
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=5s
+
+# User-session-safe hardening (avoids 218/CAPABILITIES on unprivileged userns)
+NoNewPrivileges=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+
+[Install]
+WantedBy=graphical-session.target

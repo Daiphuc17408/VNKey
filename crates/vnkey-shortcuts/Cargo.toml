@@ -1,0 +1,12 @@
+[package]
+name = "vnkey-shortcuts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Centralized shortcut model, parser, matcher, and conflict detector for VNKey"
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+vnkey-core = { path = "../vnkey-core" }

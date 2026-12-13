@@ -1,0 +1,37 @@
+# Maintainer: VNKey Contributors <maintainers@vnkey.org>
+pkgname=vnkey
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Modular Vietnamese input method for Linux (Rust + Fcitx5 + GTK4)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/vnkey/vnkey"
+license=('MIT' 'Apache-2.0')
+depends=('fcitx5' 'gtk4' 'libadwaita' 'dbus')
+makedepends=('cargo' 'cmake' 'pkgconf')
+source=()
+
+build() {
+  cd "$startdir/../.."
+  cargo build --release --bin vnkey-daemon --bin vnkey-status
+  cargo build --release -p vnkey-desktop --features gtk4-ui
+  cargo build --release -p vnkey-ffi
+  cmake -S fcitx5-vnkey -B build-fcitx5 -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build-fcitx5 -j"$(nproc)"
+}
+
+package() {
+  cd "$startdir/../.."
+  install -Dm755 target/release/vnkey-daemon "$pkgdir/usr/bin/vnkey-daemon"
+  install -Dm755 target/release/vnkey-status "$pkgdir/usr/bin/vnkey-status"
+  install -Dm755 target/release/vnkey-desktop "$pkgdir/usr/bin/vnkey-desktop"
+  install -Dm644 systemd/vnkey-daemon.service "$pkgdir/usr/lib/systemd/user/vnkey-daemon.service"
+  install -Dm644 systemd/vnkey-status.service "$pkgdir/usr/lib/systemd/user/vnkey-status.service"
+  install -Dm644 dbus/org.vnkey.Daemon1.service "$pkgdir/usr/share/dbus-1/services/org.vnkey.Daemon1.service"
+  install -Dm644 debian/org.vnkey.Desktop.desktop "$pkgdir/usr/share/applications/org.vnkey.Desktop.desktop"
+  install -Dm644 packaging/icons/vnkey.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/vnkey.png"
+  for icon in vn en jp kr cn disabled symbolic; do
+    install -Dm644 "packaging/icons/vnkey-${icon}.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/vnkey-${icon}.svg"
+  done
+  DESTDIR="$pkgdir" cmake --install build-fcitx5
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

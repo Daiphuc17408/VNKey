@@ -1,0 +1,18 @@
+[package]
+name = "vnkey-status"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "StatusNotifierItem and DBusMenu system tray indicator client for VNKey"
+
+[dependencies]
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+vnkey-config = { path = "../vnkey-config" }
+vnkey-dbus = { path = "../vnkey-dbus" }
+
+[dev-dependencies]
+vnkey-daemon = { path = "../vnkey-daemon" }

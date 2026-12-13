@@ -1,0 +1,38 @@
+Source: vnkey
+Section: utils
+Priority: optional
+Maintainer: VNKey Contributors <maintainers@vnkey.org>
+Build-Depends: debhelper-compat (= 13), cargo, rustc, cmake, g++, pkg-config, libfcitx5core-dev, libgtk-4-dev, libadwaita-1-dev
+Standards-Version: 4.6.2
+Homepage: https://github.com/vnkey/vnkey
+Rules-Requires-Root: no
+
+Package: vnkey-daemon
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, dbus-user-session | dbus-x11
+Recommends: fcitx5-vnkey, vnkey-status
+Description: VNKey multilingual input method runtime daemon
+ Authoritative D-Bus runtime state and configuration persistence daemon
+ (org.vnkey.Daemon1) for VNKey, running as a systemd user service.
+ Does not require GTK4 or Libadwaita.
+
+Package: vnkey-status
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, vnkey-daemon (= ${binary:Version})
+Description: VNKey system tray indicator (StatusNotifierItem)
+ Lightweight D-Bus StatusNotifierItem and DBusMenu tray indicator for VNKey.
+ Does not require GTK4 or Libadwaita.
+
+Package: vnkey-desktop
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, vnkey-daemon (= ${binary:Version})
+Description: VNKey desktop settings application (org.vnkey.Desktop)
+ GTK4 + Libadwaita settings application and controller for VNKey.
+
+Package: fcitx5-vnkey
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, fcitx5 (>= 5.0)
+Recommends: vnkey-daemon (= ${binary:Version})
+Description: Fcitx5 input method engine plugin for VNKey
+ Thin C++20 Fcitx5 adapter linked against the Rust vnkey-ffi engine,
+ supporting Ubuntu GNOME and KDE Plasma on X11 and Wayland.

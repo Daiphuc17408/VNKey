@@ -1,0 +1,32 @@
+[package]
+name = "vnkey-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "GTK4 + Libadwaita desktop settings application and offline-testable controller for VNKey"
+
+[features]
+default = []
+# Enable with `gtk4` + `libadwaita` dependencies uncommented once system packages
+# (`pkg-config`, `libgtk-4-dev`, `libadwaita-1-dev`) and Cargo crates are available:
+gtk4-ui = ["dep:gtk4", "dep:libadwaita"]
+# gtk4-ui = []
+
+[dependencies]
+thiserror.workspace = true
+tokio.workspace = true
+toml.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+vnkey-config = { path = "../vnkey-config" }
+vnkey-core = { path = "../vnkey-core" }
+vnkey-dbus = { path = "../vnkey-dbus" }
+vnkey-shortcuts = { path = "../vnkey-shortcuts" }
+
+# Uncomment when `gtk4` and `libadwaita` crates + system dev libraries are available:
+gtk4 = { version = "0.9", optional = true }
+libadwaita = { version = "0.7", features = ["v1_4"], optional = true }
+
+[dev-dependencies]
+vnkey-daemon = { path = "../vnkey-daemon" }

@@ -1,0 +1,11 @@
+[Addon]
+Name=VNKey
+Category=InputMethod
+Version=@PROJECT_VERSION@
+Library=fcitx5-vnkey
+Type=SharedLibrary
+OnDemand=True
+Configurable=True
+
+[Addon/Dependencies]
+0=core:5.0.0
