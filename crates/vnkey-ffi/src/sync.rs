@@ -4,12 +4,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, mpsc};
 use vnkey_config::parse_and_migrate;
 use vnkey_dbus::{DbusConnection, DbusMessage, DbusValue};
 
 use crate::registry::{
-    EngineShared, EngineSnapshot, SnapshotShortcuts, SyncHandle, custom_rules_from_config,
+    DaemonOutboundCmd, EngineShared, EngineSnapshot, SnapshotShortcuts, SyncHandle,
+    custom_rules_from_config,
 };
 
 const DAEMON_BUS: &str = "org.vnkey.Daemon1";
@@ -22,6 +23,8 @@ const DAEMON_IFACE: &str = "org.vnkey.Daemon1";
 pub fn start_background_sync(shared: Arc<EngineShared>, bus_address: Option<String>) -> SyncHandle {
     let stop_flag = Arc::new(AtomicBool::new(false));
     let stop_clone = Arc::clone(&stop_flag);
+    let (cmd_tx, mut cmd_rx) = mpsc::unbounded_channel::<DaemonOutboundCmd>();
+    shared.set_outbound_sender(Some(cmd_tx));
 
     let join_handle = std::thread::spawn(move || {
         let Ok(rt) = tokio::runtime::Builder::new_current_thread()
@@ -56,12 +59,13 @@ pub fn start_background_sync(shared: Arc<EngineShared>, bus_address: Option<Stri
 
                 // Initial atomic GetConfig fetch + publish, then coalesce any signals queued during fetch.
                 refresh_until_quiescent(&conn, &shared, session_epoch, &mut rx, &stop_clone).await;
+                flush_outbound_cmds(&conn, &shared, &mut cmd_rx).await;
 
                 while !stop_clone.load(Ordering::Relaxed) {
+                    flush_outbound_cmds(&conn, &shared, &mut cmd_rx).await;
                     match tokio::time::timeout(Duration::from_millis(25), rx.recv()).await {
                         Ok(Ok(msg)) => {
                             let mut needs_refresh = is_refresh_signal(&msg);
-                            // Coalesce any additional queued signals before fetching.
                             while let Ok(extra) = rx.try_recv() {
                                 if is_refresh_signal(&extra) {
                                     needs_refresh = true;
@@ -91,6 +95,7 @@ pub fn start_background_sync(shared: Arc<EngineShared>, bus_address: Option<Stri
                         Ok(Err(broadcast::error::RecvError::Closed)) => break,
                         Err(_) => {}
                     }
+                    flush_outbound_cmds(&conn, &shared, &mut cmd_rx).await;
                 }
             }
         });
@@ -202,4 +207,77 @@ pub async fn fetch_snapshot(conn: &DbusConnection) -> Result<EngineSnapshot, Str
             .collect(),
         shortcuts: SnapshotShortcuts::from_config(&cfg.shortcuts),
     })
+}
+
+async fn flush_outbound_cmds(
+    conn: &DbusConnection,
+    shared: &EngineShared,
+    cmd_rx: &mut mpsc::UnboundedReceiver<DaemonOutboundCmd>,
+) {
+    if let Ok(first) = cmd_rx.try_recv() {
+        push_outbound_cmds(conn, shared, first, cmd_rx).await;
+    }
+}
+
+async fn push_outbound_cmds(
+    conn: &DbusConnection,
+    shared: &EngineShared,
+    first: DaemonOutboundCmd,
+    cmd_rx: &mut mpsc::UnboundedReceiver<DaemonOutboundCmd>,
+) {
+    let mut latest_lang = None;
+    let mut latest_method = None;
+    match first {
+        DaemonOutboundCmd::SetGlobalLanguage(lang) => latest_lang = Some(lang),
+        DaemonOutboundCmd::SetGlobalMethod(method) => latest_method = Some(method),
+    }
+    while let Ok(extra) = cmd_rx.try_recv() {
+        match extra {
+            DaemonOutboundCmd::SetGlobalLanguage(lang) => latest_lang = Some(lang),
+            DaemonOutboundCmd::SetGlobalMethod(method) => latest_method = Some(method),
+        }
+    }
+
+    let snap = shared.current_snapshot();
+    if let Some(lang) = latest_lang
+        && snap.default_language != lang
+    {
+        let _ = conn
+            .call_method(
+                DAEMON_BUS,
+                DAEMON_PATH,
+                DAEMON_IFACE,
+                "SetLanguage",
+                vec![
+                    DbusValue::String(String::new()),
+                    DbusValue::String(lang.code().to_string()),
+                    DbusValue::Bool(true),
+                ],
+            )
+            .await;
+    }
+    if let Some(method) = latest_method
+        && snap.default_method != method
+    {
+        let _ = conn
+            .call_method(
+                DAEMON_BUS,
+                DAEMON_PATH,
+                DAEMON_IFACE,
+                "SetTypingMethod",
+                vec![
+                    DbusValue::String(String::new()),
+                    DbusValue::String(
+                        match method {
+                            vnkey_core::VietnameseMethod::Telex => "Telex",
+                            vnkey_core::VietnameseMethod::Vni => "VNI",
+                            vnkey_core::VietnameseMethod::Viqr => "VIQR",
+                            vnkey_core::VietnameseMethod::Custom => "Custom",
+                        }
+                        .to_string(),
+                    ),
+                ],
+            )
+            .await;
+    }
 }

@@ -15,11 +15,12 @@ use vnkey_ffi::sync::fetch_snapshot;
 use vnkey_ffi::{
     VnkeyActionKind, VnkeyEngineHandle, VnkeyError, VnkeyInputContextHandle, VnkeyKeyEvent,
     VnkeyLanguage, VnkeyMethod, VnkeyNormalization, vnkey_context_create, vnkey_context_destroy,
-    vnkey_context_focus_in, vnkey_context_focus_out, vnkey_context_last_action,
-    vnkey_context_last_commit, vnkey_context_last_preedit, vnkey_context_reset,
-    vnkey_engine_apply_snapshot, vnkey_engine_create, vnkey_engine_destroy,
-    vnkey_engine_get_snapshot_version, vnkey_engine_start_dbus_sync, vnkey_engine_stop_dbus_sync,
-    vnkey_process_key, vnkey_set_language, vnkey_set_typing_method,
+    vnkey_context_focus_in, vnkey_context_focus_out, vnkey_context_get_language,
+    vnkey_context_get_typing_method, vnkey_context_last_action, vnkey_context_last_commit,
+    vnkey_context_last_preedit, vnkey_context_reset, vnkey_engine_apply_snapshot,
+    vnkey_engine_create, vnkey_engine_destroy, vnkey_engine_get_snapshot_version,
+    vnkey_engine_start_dbus_sync, vnkey_engine_stop_dbus_sync, vnkey_process_key,
+    vnkey_set_language, vnkey_set_typing_method,
 };
 
 struct TestBus {
@@ -713,4 +714,85 @@ fn wildcard_app_profile_pattern_matches_in_snapshot() {
         Some((InputLanguage::En, Some(VietnameseMethod::Vni)))
     );
     assert_eq!(snap.resolve_profile("org.mozilla.firefox"), None);
+}
+
+#[test]
+fn local_language_and_method_switch_notifies_daemon_asynchronously() {
+    let bus = TestBus::start();
+    let dir = temp_dir("vnkey_a1_outbound");
+    let cfg_path = dir.join("config.toml");
+
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+
+    let daemon = rt
+        .block_on(start_daemon(Some(&bus.address), Some(cfg_path.clone())))
+        .unwrap();
+
+    let mut eng: VnkeyEngineHandle = 0;
+    let mut ctx: VnkeyInputContextHandle = 0;
+    assert_eq!(unsafe { vnkey_engine_create(&raw mut eng) }, 0);
+
+    let addr = bus.address.as_bytes();
+    assert_eq!(
+        unsafe { vnkey_engine_start_dbus_sync(eng, addr.as_ptr().cast(), addr.len()) },
+        0
+    );
+    assert_eq!(unsafe { vnkey_context_create(eng, &raw mut ctx) }, 0);
+
+    // Wait for initial sync so snapshot reflects VN + Telex.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    let client = rt
+        .block_on(vnkey_dbus::DbusConnection::connect_address(&bus.address))
+        .unwrap();
+
+    // Locally switch language to EN and method to VNI via FFI (as Fcitx5 shortcuts/profiles do).
+    assert_eq!(vnkey_set_language(ctx, VnkeyLanguage::En as i32), 0);
+    assert_eq!(vnkey_set_typing_method(ctx, VnkeyMethod::Vni as i32), 0);
+
+    let mut lang_out = -1i32;
+    let mut method_out = -1i32;
+    assert_eq!(
+        unsafe { vnkey_context_get_language(ctx, &raw mut lang_out) },
+        0
+    );
+    assert_eq!(
+        unsafe { vnkey_context_get_typing_method(ctx, &raw mut method_out) },
+        0
+    );
+    assert_eq!(lang_out, VnkeyLanguage::En as i32);
+    assert_eq!(method_out, VnkeyMethod::Vni as i32);
+
+    // Background sync must asynchronously propagate EN + VNI to vnkey-daemon so tray icon updates.
+    let mut synced = false;
+    while std::time::Instant::now() < deadline {
+        let reply = rt
+            .block_on(client.call_method(
+                "org.vnkey.Daemon1",
+                "/org/vnkey/Daemon1",
+                "org.vnkey.Daemon1",
+                "GetState",
+                vec![vnkey_dbus::DbusValue::String(String::new())],
+            ))
+            .unwrap();
+        let daemon_lang = reply.body.get(5).and_then(vnkey_dbus::DbusValue::as_str);
+        let daemon_method = reply.body.get(6).and_then(vnkey_dbus::DbusValue::as_str);
+        if daemon_lang == Some("EN") && daemon_method == Some("VNI") {
+            synced = true;
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    assert!(
+        synced,
+        "vnkey-daemon must receive EN + VNI from background outbound sync"
+    );
+
+    let _ = vnkey_context_destroy(ctx);
+    let _ = vnkey_engine_stop_dbus_sync(eng);
+    let _ = vnkey_engine_destroy(eng);
+    rt.block_on(daemon.shutdown());
+    let _ = std::fs::remove_dir_all(&dir);
 }

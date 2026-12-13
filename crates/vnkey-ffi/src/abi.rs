@@ -549,6 +549,7 @@ pub extern "C" fn vnkey_set_language(ctx: VnkeyInputContextHandle, language: i32
             .set_mode(lang, method)
             .map_err(|e| map_core_err(state, e))?;
         state.manual_language_override = true;
+        state.engine_shared.notify_language_changed(lang);
         match pending {
             Some(text) => state.record_action(EngineAction::Commit { text }),
             None => state.record_action(EngineAction::Consumed),
@@ -567,9 +568,54 @@ pub extern "C" fn vnkey_set_typing_method(ctx: VnkeyInputContextHandle, method: 
             .core
             .set_mode(lang, m)
             .map_err(|e| map_core_err(state, e))?;
+        state.engine_shared.notify_method_changed(m);
         match pending {
             Some(text) => state.record_action(EngineAction::Commit { text }),
             None => state.record_action(EngineAction::Consumed),
+        }
+        Ok(())
+    })
+}
+
+/// Returns the active language for a context after syncing any pending global snapshot.
+///
+/// # Safety
+/// `out_language` must be a valid aligned pointer to `i32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vnkey_context_get_language(
+    ctx: VnkeyInputContextHandle,
+    out_language: *mut i32,
+) -> i32 {
+    if out_language.is_null() {
+        return VnkeyError::InvalidArgument as i32;
+    }
+    guard_context(ctx, |state| {
+        let _ = state.sync_snapshot_if_needed()?;
+        let lang = VnkeyLanguage::from(state.core.language()) as i32;
+        unsafe {
+            *out_language = lang;
+        }
+        Ok(())
+    })
+}
+
+/// Returns the active Vietnamese typing method for a context after syncing any pending global snapshot.
+///
+/// # Safety
+/// `out_method` must be a valid aligned pointer to `i32`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vnkey_context_get_typing_method(
+    ctx: VnkeyInputContextHandle,
+    out_method: *mut i32,
+) -> i32 {
+    if out_method.is_null() {
+        return VnkeyError::InvalidArgument as i32;
+    }
+    guard_context(ctx, |state| {
+        let _ = state.sync_snapshot_if_needed()?;
+        let method = VnkeyMethod::from(state.core.vietnamese_method()) as i32;
+        unsafe {
+            *out_method = method;
         }
         Ok(())
     })

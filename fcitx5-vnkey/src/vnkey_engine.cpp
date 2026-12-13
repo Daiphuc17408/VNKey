@@ -281,8 +281,10 @@ void VnkeyFcitxEngine::keyEvent(const fcitx::InputMethodEntry &, fcitx::KeyEvent
                 return;
             }
             if (shortcutAction == VNKEY_SHORTCUT_SWITCH_METHOD) {
+                const VnkeyMethod currentMethod =
+                    prop->wrapper().currentTypingMethod(prop->activeMethod());
                 VnkeyMethod next = VNKEY_METHOD_TELEX;
-                switch (prop->activeMethod()) {
+                switch (currentMethod) {
                 case VNKEY_METHOD_TELEX:
                     next = VNKEY_METHOD_VNI;
                     break;
@@ -300,8 +302,10 @@ void VnkeyFcitxEngine::keyEvent(const fcitx::InputMethodEntry &, fcitx::KeyEvent
             }
             if (shortcutAction == VNKEY_SHORTCUT_SWITCH_LANGUAGE
                 || shortcutAction == VNKEY_SHORTCUT_NEXT_LANGUAGE) {
+                const VnkeyLanguage currentLang =
+                    prop->wrapper().currentLanguage(prop->activeLanguage());
                 const VnkeyLanguage nextLang =
-                    (prop->activeLanguage() == VNKEY_LANG_VN) ? VNKEY_LANG_EN : VNKEY_LANG_VN;
+                    (currentLang == VNKEY_LANG_VN) ? VNKEY_LANG_EN : VNKEY_LANG_VN;
                 prop->setManualOverride(true);
                 prop->setActiveLanguage(nextLang);
                 (void)prop->wrapper().setLanguage(nextLang, sink);

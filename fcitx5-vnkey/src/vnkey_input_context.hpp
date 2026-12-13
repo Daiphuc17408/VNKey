@@ -65,6 +65,8 @@ public:
     bool setLanguage(VnkeyLanguage lang, ActionSink &sink) noexcept;
     bool setTypingMethod(VnkeyMethod method, ActionSink &sink) noexcept;
     bool setEnabled(bool enabled, ActionSink &sink) noexcept;
+    [[nodiscard]] VnkeyLanguage currentLanguage(VnkeyLanguage fallback = VNKEY_LANG_VN) noexcept;
+    [[nodiscard]] VnkeyMethod currentTypingMethod(VnkeyMethod fallback = VNKEY_METHOD_TELEX) noexcept;
 
     [[nodiscard]] VnkeyInputContextHandle handle() const noexcept { return handle_; }
     [[nodiscard]] bool valid() const noexcept { return handle_ != 0; }

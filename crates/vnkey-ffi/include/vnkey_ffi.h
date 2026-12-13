@@ -160,6 +160,8 @@ int32_t vnkey_set_language(VnkeyInputContextHandle ctx, int32_t language);
 int32_t vnkey_set_typing_method(VnkeyInputContextHandle ctx, int32_t method);
 int32_t vnkey_set_enabled(VnkeyInputContextHandle ctx, bool enabled);
 int32_t vnkey_set_normalization(VnkeyInputContextHandle ctx, int32_t normalization);
+int32_t vnkey_context_get_language(VnkeyInputContextHandle ctx, int32_t *out_language);
+int32_t vnkey_context_get_typing_method(VnkeyInputContextHandle ctx, int32_t *out_method);
 
 /* Caller-owned UTF-8 buffer output retrieval (no NUL terminator; byte lengths) */
 int32_t vnkey_context_last_action(VnkeyInputContextHandle ctx, int32_t *out_action_kind);

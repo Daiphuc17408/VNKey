@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
+use tokio::sync::mpsc;
 
 use unicode_segmentation::UnicodeSegmentation;
 use vnkey_config::{CustomTypingRulesConfig, ShortcutsConfig};
@@ -245,10 +246,20 @@ impl Default for SnapshotHolder {
     }
 }
 
+/// Outbound D-Bus state update queued from local FFI context actions (non-blocking).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DaemonOutboundCmd {
+    /// Update global active language in `vnkey-daemon`.
+    SetGlobalLanguage(InputLanguage),
+    /// Update global Vietnamese typing method in `vnkey-daemon`.
+    SetGlobalMethod(VietnameseMethod),
+}
+
 /// Shared engine state referenced safely by `Arc` (never raw pointers).
 pub struct EngineShared {
     snapshot: Mutex<SnapshotHolder>,
     sync: Mutex<Option<SyncHandle>>,
+    outbound_tx: Mutex<Option<mpsc::UnboundedSender<DaemonOutboundCmd>>>,
 }
 
 impl Default for EngineShared {
@@ -256,6 +267,7 @@ impl Default for EngineShared {
         Self {
             snapshot: Mutex::new(SnapshotHolder::default()),
             sync: Mutex::new(None),
+            outbound_tx: Mutex::new(None),
         }
     }
 }
@@ -328,11 +340,41 @@ impl EngineShared {
 
     /// Installs or replaces the background D-Bus sync handle.
     pub fn set_sync_handle(&self, handle: Option<SyncHandle>) {
+        if handle.is_none()
+            && let Ok(mut tx_guard) = self.outbound_tx.lock()
+        {
+            *tx_guard = None;
+        }
         if let Ok(mut guard) = self.sync.lock() {
             if let Some(mut old) = guard.take() {
                 old.stop();
             }
             *guard = handle;
+        }
+    }
+
+    /// Registers the non-blocking outbound D-Bus command sender for background sync.
+    pub fn set_outbound_sender(&self, sender: Option<mpsc::UnboundedSender<DaemonOutboundCmd>>) {
+        if let Ok(mut guard) = self.outbound_tx.lock() {
+            *guard = sender;
+        }
+    }
+
+    /// Queues an asynchronous global language update for `vnkey-daemon` (never blocks).
+    pub fn notify_language_changed(&self, lang: InputLanguage) {
+        if let Ok(guard) = self.outbound_tx.lock()
+            && let Some(tx) = guard.as_ref()
+        {
+            let _ = tx.send(DaemonOutboundCmd::SetGlobalLanguage(lang));
+        }
+    }
+
+    /// Queues an asynchronous global typing method update for `vnkey-daemon` (never blocks).
+    pub fn notify_method_changed(&self, method: VietnameseMethod) {
+        if let Ok(guard) = self.outbound_tx.lock()
+            && let Some(tx) = guard.as_ref()
+        {
+            let _ = tx.send(DaemonOutboundCmd::SetGlobalMethod(method));
         }
     }
 }

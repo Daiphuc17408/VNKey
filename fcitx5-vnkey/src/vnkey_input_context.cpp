@@ -197,6 +197,22 @@ bool ContextWrapper::setEnabled(bool enabled, ActionSink &sink) noexcept {
     }
 }
 
+VnkeyLanguage ContextWrapper::currentLanguage(VnkeyLanguage fallback) noexcept {
+    int32_t raw = static_cast<int32_t>(fallback);
+    if (vnkey_context_get_language(handle_, &raw) != VNKEY_OK) {
+        return fallback;
+    }
+    return static_cast<VnkeyLanguage>(raw);
+}
+
+VnkeyMethod ContextWrapper::currentTypingMethod(VnkeyMethod fallback) noexcept {
+    int32_t raw = static_cast<int32_t>(fallback);
+    if (vnkey_context_get_typing_method(handle_, &raw) != VNKEY_OK) {
+        return fallback;
+    }
+    return static_cast<VnkeyMethod>(raw);
+}
+
 bool ContextWrapper::dispatchAction(ActionSink &sink) noexcept {
     try {
         int32_t actionKind = VNKEY_ACTION_FORWARD;
